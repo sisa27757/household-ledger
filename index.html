@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>가계부</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.02em}
+body{background:#f2f4f6;color:#191919;display:flex;justify-content:center}
+#app{width:100%;max-width:520px;min-height:100dvh;padding:22px 18px 28px;display:flex;flex-direction:column;gap:14px;background:#f2f4f6}
+h1{font-size:23px;margin:0;font-weight:800}
+.note{color:#8a919c;font-size:14px}
+label{font-size:12.5px;color:#8a919c;font-weight:700}
+input{width:100%;background:#fff;color:#191919;border:0;border-radius:13px;padding:14px;font-size:16px;outline:none;font-family:inherit}
+.row{display:flex;gap:8px}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;background:#fff;border:0;color:#7c8492;font-size:15px;font-weight:700;padding:12px;border-radius:13px;font-family:inherit;cursor:pointer}
+.tabs button.on{background:#191919;color:#fff}
+button.main{border:0;border-radius:14px;padding:16px;font-size:16.5px;font-weight:800;background:#3182f6;color:#fff;font-family:inherit;cursor:pointer}
+button.sub{background:#fff;border:0;color:#191919;font-family:inherit;cursor:pointer;font-weight:700}
+#list{background:#fff;border-radius:18px;padding:6px 16px}
+#list:empty{display:none}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+<h1>가계부</h1>
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <button class="sub" id="prevBtn" style="flex:none;width:40px;height:40px;border-radius:50%;padding:0">‹</button>
+  <b id="monthTitle" style="font-size:20px"></b>
+  <button class="sub" id="nextBtn" style="flex:none;width:40px;height:40px;border-radius:50%;padding:0">›</button>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;background:#fff;border-radius:18px;padding:18px 0">
+  <div><b id="sumIn" style="font-size:18px;color:#2563eb">0원</b><div style="font-size:12px;color:#9aa0a6">수입</div></div>
+  <div><b id="sumOut" style="font-size:18px;color:#e5484d">0원</b><div style="font-size:12px;color:#9aa0a6">지출</div></div>
+  <div><b id="sumLeft" style="font-size:18px">0원</b><div style="font-size:12px;color:#9aa0a6">남은 돈</div></div>
+</div>
+<div class="tabs">
+  <button data-t="out" class="on">지출</button>
+  <button data-t="in">수입</button>
+</div>
+<div class="row">
+  <input id="nameInput" placeholder="예: 점심" style="flex:1.4">
+  <input id="amtInput" placeholder="금액" inputmode="numeric" style="flex:1">
+</div>
+<input id="dateInput" type="date">
+<button class="main" id="addBtn">추가하기</button>
+<div id="list"></div>
+<script>
+var items=[];
+try{items=JSON.parse(localStorage.getItem("ledger")||"[]")}catch(e){items=[]}
+var now=new Date(),viewY=now.getFullYear(),viewM=now.getMonth(),type="out";
+function won(n){return n.toLocaleString("ko-KR")+"원"}
+function save(){try{localStorage.setItem("ledger",JSON.stringify(items))}catch(e){}}
+document.getElementById("dateInput").value=now.toISOString().slice(0,10);
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".tabs button").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");type=b.dataset.t;
+  };
+});
+function render(){
+  document.getElementById("monthTitle").textContent=viewY+"년 "+(viewM+1)+"월";
+  var prefix=viewY+"-"+String(viewM+1).padStart(2,"0");
+  var month=items.filter(function(it){return it.date.indexOf(prefix)===0})
+                 .sort(function(a,b){return b.date<a.date?-1:1});
+  var sumIn=0,sumOut=0;
+  month.forEach(function(it){if(it.type==="in")sumIn+=it.amt;else sumOut+=it.amt});
+  document.getElementById("sumIn").textContent=won(sumIn);
+  document.getElementById("sumOut").textContent=won(sumOut);
+  document.getElementById("sumLeft").textContent=won(sumIn-sumOut);
+  var list=document.getElementById("list");list.innerHTML="";
+  if(!month.length){list.innerHTML='<div class="note">이번 달 기록이 없어요</div>';return}
+  month.forEach(function(it){
+    var row=document.createElement("div");
+    row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid #f0f1f3";
+    var left=document.createElement("div");
+    left.innerHTML="<b></b><div style='font-size:12px;color:#9aa0a6'>"+it.date.slice(5).replace("-","/")+"</div>";
+    left.querySelector("b").textContent=it.name;
+    var right=document.createElement("div");
+    right.style.cssText="display:flex;align-items:center;gap:10px";
+    var amt=document.createElement("b");
+    amt.textContent=(it.type==="in"?"+":"-")+won(it.amt);
+    amt.style.color=it.type==="in"?"#2563eb":"#e5484d";
+    var del=document.createElement("button");
+    del.textContent="삭제";
+    del.style.cssText="background:none;color:#9aa0a6;font-size:13px;padding:4px";
+    del.onclick=function(){
+      if(!confirm("이 기록을 지울까요?"))return;
+      items.splice(items.indexOf(it),1);save();render();
+    };
+    right.appendChild(amt);right.appendChild(del);
+    row.appendChild(left);row.appendChild(right);
+    list.appendChild(row);
+  });
+}
+document.getElementById("addBtn").onclick=function(){
+  var name=document.getElementById("nameInput").value.trim();
+  var amt=Number(document.getElementById("amtInput").value.replace(/[^0-9]/g,""));
+  var date=document.getElementById("dateInput").value;
+  if(!name||!amt||!date){alert("내용, 금액, 날짜를 넣어주세요");return}
+  items.push({name:name,amt:amt,date:date,type:type});
+  save();render();
+  document.getElementById("nameInput").value="";
+  document.getElementById("amtInput").value="";
+};
+document.getElementById("prevBtn").onclick=function(){viewM--;if(viewM<0){viewM=11;viewY--}render()};
+document.getElementById("nextBtn").onclick=function(){viewM++;if(viewM>11){viewM=0;viewY++}render()};
+render();
+</script>
+
+</div>
+</body>
+</html>
