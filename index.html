@@ -129,10 +129,11 @@ function render(){
     amt.style.color=it.type==="in"?"#2563eb":"#e5484d";
     var del=document.createElement("button");
     del.textContent="삭제";
-    del.style.cssText="background:none;color:#9aa0a6;font-size:13px;padding:4px";
+    del.style.cssText="background:#f2f4f6;border:0;border-radius:9px;color:#e5484d;font-size:14px;font-weight:700;padding:10px 14px;font-family:inherit;cursor:pointer";
     del.onclick=function(){
-      if(!confirm("이 기록을 지울까요?"))return;
-      items.splice(items.indexOf(it),1);save();render();
+      var i=items.indexOf(it);
+      if(i<0)return;
+      items.splice(i,1);save();render();
     };
     right.appendChild(amt);right.appendChild(del);
     row.appendChild(left);row.appendChild(right);
