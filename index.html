@@ -149,8 +149,8 @@ document.getElementById("addBtn").onclick=function(){
   document.getElementById("nameInput").value="";
   document.getElementById("amtInput").value="";
 };
-document.getElementById("prevBtn").onclick=function(){viewM--;if(viewM<0){viewM=11;viewY--}render()};
-document.getElementById("nextBtn").onclick=function(){viewM++;if(viewM>11){viewM=0;viewY++}render()};
+document.getElementById("prevBtn").onclick=function(){viewM--;if(viewM<0){viewM=11;viewY--}document.getElementById("dateInput").value=viewY+"-"+String(viewM+1).padStart(2,"0")+"-01";render()};
+document.getElementById("nextBtn").onclick=function(){viewM++;if(viewM>11){viewM=0;viewY++}document.getElementById("dateInput").value=viewY+"-"+String(viewM+1).padStart(2,"0")+"-01";render()};
 render();
 </script>
 
